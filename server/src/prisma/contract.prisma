@@ -1,0 +1,202 @@
+// use prisma-8
+
+// ========== Enums ==========
+
+enum Role {
+  USER
+  ADMIN
+}
+
+enum ActiveStatus {
+  ACTIVE
+  INACTIVE
+}
+
+enum PayType {
+  DAILY
+  PER_TRIP
+}
+
+enum AttendanceStatus {
+  PRESENT
+  ABSENT
+}
+
+enum AdjustmentType {
+  BONUS
+  OVERTIME
+  DEDUCTION
+  ADVANCE
+}
+
+enum WeeklySummaryStatus {
+  DRAFT
+  FINALIZED
+  PAID
+}
+
+// ========== User ==========
+
+model User {
+  id        Uuid         @id @onCreate(uuid(7))
+  name      String?
+  email     String       @unique
+  password  String
+  phone     String?
+  role      Role         @default(USER)
+  status    ActiveStatus @default(ACTIVE)
+
+  createdAt DateTime @default(now())
+  updatedAt temporal.UpdatedAt
+
+  @@index([role, status])
+  @@map("users")
+}
+
+// ========== Worker ==========
+
+model Worker {
+  id             Uuid         @id @onCreate(uuid(7))
+  name           String
+  payType        PayType      @default(DAILY)
+
+  dailySalary    NumericString(10, 2)?
+  tripRate       NumericString(10, 2)?
+
+  address        String?
+  profilePicture String?
+  age            Int?
+  phoneNumber    String?
+  email          String?      @unique
+
+  status         ActiveStatus @default(ACTIVE)
+
+  createdAt DateTime @default(now())
+  updatedAt temporal.UpdatedAt
+
+  attendances       Attendance[]
+  dailyTrips        DailyTrip[]
+  weeklySummaries   WeeklySummary[]
+  salaryAdjustments SalaryAdjustment[]
+
+  @@index([status, payType])
+  @@index([name])
+  @@check(expression: sql`("payType" = 'DAILY' AND "dailySalary" IS NOT NULL) OR ("payType" = 'PER_TRIP' AND "tripRate" IS NOT NULL)`, name: "workers_rate_matches_pay_type")
+  @@map("workers")
+}
+
+// ========== Attendance (DAILY workers) ==========
+
+model Attendance {
+    id        Uuid             @id @onCreate(uuid(7))
+    workerId  Uuid
+    date      Date
+    status    AttendanceStatus @default(PRESENT)
+
+  // Rate snapshot for this date
+  dailyRate NumericString(10, 2)
+
+  workHours NumericString(5, 2)?
+  note      String?
+
+  createdAt DateTime @default(now())
+  updatedAt temporal.UpdatedAt
+
+  worker Worker @relation(fields: [workerId], references: [id])
+
+  @@unique([workerId, date])
+  @@index([date, status])
+  @@map("attendances")
+}
+
+// ========== DailyTrip (PER_TRIP workers) ==========
+
+model DailyTrip {
+  id          Uuid @id @onCreate(uuid(7))
+  workerId    Uuid
+  date        Date
+  tripCount   Int  @default(0)
+
+  // Rate snapshot for this date
+  ratePerTrip NumericString(10, 2)
+
+  note        String?
+
+  createdAt DateTime @default(now())
+  updatedAt temporal.UpdatedAt
+
+  worker Worker @relation(fields: [workerId], references: [id])
+
+  @@unique([workerId, date])
+  @@index([date])
+  @@check(expression: sql`"tripCount" >= 0`, name: "daily_trips_count_not_negative")
+  @@map("daily_trips")
+}
+
+// ========== Weekly Salary Summary ==========
+
+model WeeklySummary {
+  id              Uuid @id @onCreate(uuid(7))
+  workerId        Uuid
+
+  weekStartDate   Date
+  weekEndDate     Date
+
+  totalDaysWorked Int  @default(0)
+  totalTrips      Int  @default(0)
+
+  // Rate snapshots
+  dailyRate       NumericString(10, 2)?
+  tripRate        NumericString(10, 2)?
+
+  baseAmount      NumericString(12, 2) @default(0)
+  tripAmount      NumericString(12, 2) @default(0)
+  overtimeAmount  NumericString(12, 2) @default(0)
+  bonusAmount     NumericString(12, 2) @default(0)
+  deductionAmount NumericString(12, 2) @default(0)
+  advanceAmount   NumericString(12, 2) @default(0)
+  netPayable      NumericString(12, 2) @default(0)
+
+  status          WeeklySummaryStatus @default(DRAFT)
+
+  paidAt          DateTime?
+  paymentNote     String?
+
+  createdAt DateTime @default(now())
+  updatedAt temporal.UpdatedAt
+
+  worker      Worker             @relation(fields: [workerId], references: [id])
+  adjustments SalaryAdjustment[]
+
+  @@unique([workerId, weekStartDate])
+  @@index([weekStartDate, status])
+  @@index([workerId, status])
+  @@check(expression: sql`"weekEndDate" >= "weekStartDate"`, name: "weekly_summaries_valid_range")
+  @@map("weekly_summaries")
+}
+
+// ========== Salary Adjustment ==========
+
+model SalaryAdjustment {
+  id              Uuid           @id @onCreate(uuid(7))
+  workerId        Uuid
+  date            Date
+  type            AdjustmentType
+  amount          NumericString(10, 2)
+  reason          String?
+
+  // Filled when included in a weekly summary
+  weeklySummaryId Uuid?
+
+  createdAt DateTime @default(now())
+  updatedAt temporal.UpdatedAt
+
+  worker        Worker         @relation(fields: [workerId], references: [id])
+  weeklySummary WeeklySummary? @relation(fields: [weeklySummaryId], references: [id], onDelete: SetNull)
+
+  @@index([workerId, date])
+  @@index([weeklySummaryId])
+  @@index([type, date])
+  @@check(expression: sql`amount > 0`, name: "salary_adjustments_amount_positive")
+  @@map("salary_adjustments")
+}
