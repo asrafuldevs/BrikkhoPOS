@@ -5,7 +5,15 @@
     "main": "index.js",
     "scripts": {
         "test": "echo \"Error: no test specified\" && exit 1",
-        "contract:emit": "prisma contract emit"
+        "contract:emit": "prisma contract emit",
+        "dev": "tsx watch src/server.ts",
+        "build": "tsc",
+        "start": "node dist/server.js",
+        "type-check": "tsc --noEmit",
+        "db:emit": "prisma contract emit",
+        "db:plan": "prisma migration plan",
+        "db:migrate": "prisma db migrate",
+        "db:verify": "prisma db verify"
     },
     "keywords": [],
     "author": "",

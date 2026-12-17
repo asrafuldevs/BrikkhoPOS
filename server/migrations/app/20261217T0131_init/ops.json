@@ -1,0 +1,1485 @@
+[
+  {
+    "id": "schema.public",
+    "label": "Create schema \"public\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres"
+    },
+    "precheck": [],
+    "execute": [
+      {
+        "description": "Create schema \"public\"",
+        "sql": "CREATE SCHEMA IF NOT EXISTS \"public\"",
+        "params": []
+      }
+    ],
+    "postcheck": []
+  },
+  {
+    "id": "table.attendances",
+    "label": "Create table \"attendances\"",
+    "summary": "Creates table \"attendances\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "table",
+        "name": "attendances"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure table \"attendances\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"attendances\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "table \"attendances\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "create table \"attendances\"",
+        "sql": "CREATE TABLE \"public\".\"attendances\" (\n  \"createdAt\" timestamptz(3) DEFAULT (now()) NOT NULL,\n  \"dailyRate\" numeric(10,2) NOT NULL,\n  \"date\" date NOT NULL,\n  \"id\" uuid NOT NULL,\n  \"note\" text,\n  \"status\" text DEFAULT 'PRESENT' NOT NULL,\n  \"updatedAt\" timestamptz(3) NOT NULL,\n  \"workHours\" numeric(5,2),\n  \"workerId\" uuid NOT NULL,\n  PRIMARY KEY (\"id\"),\n  CONSTRAINT \"attendances_status_check_23d488f3\" CHECK (\"status\" IN ('PRESENT', 'ABSENT'))\n)",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify table \"attendances\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_class\" AS \"c\" WHERE (\"c\".\"oid\" = to_regclass($1) AND (\"c\".\"relkind\" = $2 OR \"c\".\"relkind\" = $3))) AS \"result\"",
+        "params": [
+          "\"public\".\"attendances\"",
+          "r",
+          "p"
+        ],
+        "expectation": {
+          "expects": "present",
+          "object": "table \"attendances\""
+        }
+      }
+    ]
+  },
+  {
+    "id": "table.daily_trips",
+    "label": "Create table \"daily_trips\"",
+    "summary": "Creates table \"daily_trips\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "table",
+        "name": "daily_trips"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure table \"daily_trips\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"daily_trips\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "table \"daily_trips\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "create table \"daily_trips\"",
+        "sql": "CREATE TABLE \"public\".\"daily_trips\" (\n  \"createdAt\" timestamptz(3) DEFAULT (now()) NOT NULL,\n  \"date\" date NOT NULL,\n  \"id\" uuid NOT NULL,\n  \"note\" text,\n  \"ratePerTrip\" numeric(10,2) NOT NULL,\n  \"tripCount\" int4 DEFAULT 0 NOT NULL,\n  \"updatedAt\" timestamptz(3) NOT NULL,\n  \"workerId\" uuid NOT NULL,\n  PRIMARY KEY (\"id\"),\n  CONSTRAINT \"daily_trips_count_not_negative_977aeaef\" CHECK (\"tripCount\" >= 0)\n)",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify table \"daily_trips\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_class\" AS \"c\" WHERE (\"c\".\"oid\" = to_regclass($1) AND (\"c\".\"relkind\" = $2 OR \"c\".\"relkind\" = $3))) AS \"result\"",
+        "params": [
+          "\"public\".\"daily_trips\"",
+          "r",
+          "p"
+        ],
+        "expectation": {
+          "expects": "present",
+          "object": "table \"daily_trips\""
+        }
+      }
+    ]
+  },
+  {
+    "id": "table.salary_adjustments",
+    "label": "Create table \"salary_adjustments\"",
+    "summary": "Creates table \"salary_adjustments\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "table",
+        "name": "salary_adjustments"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure table \"salary_adjustments\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"salary_adjustments\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "table \"salary_adjustments\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "create table \"salary_adjustments\"",
+        "sql": "CREATE TABLE \"public\".\"salary_adjustments\" (\n  \"amount\" numeric(10,2) NOT NULL,\n  \"createdAt\" timestamptz(3) DEFAULT (now()) NOT NULL,\n  \"date\" date NOT NULL,\n  \"id\" uuid NOT NULL,\n  \"reason\" text,\n  \"type\" text NOT NULL,\n  \"updatedAt\" timestamptz(3) NOT NULL,\n  \"weeklySummaryId\" uuid,\n  \"workerId\" uuid NOT NULL,\n  PRIMARY KEY (\"id\"),\n  CONSTRAINT \"salary_adjustments_amount_positive_2612d8b9\" CHECK (amount > 0),\n  CONSTRAINT \"salary_adjustments_type_check_395af5a8\" CHECK (\"type\" IN ('BONUS', 'OVERTIME', 'DEDUCTION', 'ADVANCE'))\n)",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify table \"salary_adjustments\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_class\" AS \"c\" WHERE (\"c\".\"oid\" = to_regclass($1) AND (\"c\".\"relkind\" = $2 OR \"c\".\"relkind\" = $3))) AS \"result\"",
+        "params": [
+          "\"public\".\"salary_adjustments\"",
+          "r",
+          "p"
+        ],
+        "expectation": {
+          "expects": "present",
+          "object": "table \"salary_adjustments\""
+        }
+      }
+    ]
+  },
+  {
+    "id": "table.users",
+    "label": "Create table \"users\"",
+    "summary": "Creates table \"users\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "table",
+        "name": "users"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure table \"users\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"users\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "table \"users\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "create table \"users\"",
+        "sql": "CREATE TABLE \"public\".\"users\" (\n  \"createdAt\" timestamptz(3) DEFAULT (now()) NOT NULL,\n  \"email\" text NOT NULL,\n  \"id\" uuid NOT NULL,\n  \"name\" text,\n  \"password\" text NOT NULL,\n  \"phone\" text,\n  \"role\" text DEFAULT 'USER' NOT NULL,\n  \"status\" text DEFAULT 'ACTIVE' NOT NULL,\n  \"updatedAt\" timestamptz(3) NOT NULL,\n  PRIMARY KEY (\"id\"),\n  CONSTRAINT \"users_role_check_1954e8c0\" CHECK (\"role\" IN ('USER', 'ADMIN')),\n  CONSTRAINT \"users_status_check_ee520df2\" CHECK (\"status\" IN ('ACTIVE', 'INACTIVE'))\n)",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify table \"users\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_class\" AS \"c\" WHERE (\"c\".\"oid\" = to_regclass($1) AND (\"c\".\"relkind\" = $2 OR \"c\".\"relkind\" = $3))) AS \"result\"",
+        "params": [
+          "\"public\".\"users\"",
+          "r",
+          "p"
+        ],
+        "expectation": {
+          "expects": "present",
+          "object": "table \"users\""
+        }
+      }
+    ]
+  },
+  {
+    "id": "table.weekly_summaries",
+    "label": "Create table \"weekly_summaries\"",
+    "summary": "Creates table \"weekly_summaries\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "table",
+        "name": "weekly_summaries"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure table \"weekly_summaries\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"weekly_summaries\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "table \"weekly_summaries\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "create table \"weekly_summaries\"",
+        "sql": "CREATE TABLE \"public\".\"weekly_summaries\" (\n  \"advanceAmount\" numeric(12,2) DEFAULT '0.00'::numeric(12,2) NOT NULL,\n  \"baseAmount\" numeric(12,2) DEFAULT '0.00'::numeric(12,2) NOT NULL,\n  \"bonusAmount\" numeric(12,2) DEFAULT '0.00'::numeric(12,2) NOT NULL,\n  \"createdAt\" timestamptz(3) DEFAULT (now()) NOT NULL,\n  \"dailyRate\" numeric(10,2),\n  \"deductionAmount\" numeric(12,2) DEFAULT '0.00'::numeric(12,2) NOT NULL,\n  \"id\" uuid NOT NULL,\n  \"netPayable\" numeric(12,2) DEFAULT '0.00'::numeric(12,2) NOT NULL,\n  \"overtimeAmount\" numeric(12,2) DEFAULT '0.00'::numeric(12,2) NOT NULL,\n  \"paidAt\" timestamptz(3),\n  \"paymentNote\" text,\n  \"status\" text DEFAULT 'DRAFT' NOT NULL,\n  \"totalDaysWorked\" int4 DEFAULT 0 NOT NULL,\n  \"totalTrips\" int4 DEFAULT 0 NOT NULL,\n  \"tripAmount\" numeric(12,2) DEFAULT '0.00'::numeric(12,2) NOT NULL,\n  \"tripRate\" numeric(10,2),\n  \"updatedAt\" timestamptz(3) NOT NULL,\n  \"weekEndDate\" date NOT NULL,\n  \"weekStartDate\" date NOT NULL,\n  \"workerId\" uuid NOT NULL,\n  PRIMARY KEY (\"id\"),\n  CONSTRAINT \"weekly_summaries_status_check_54af39d0\" CHECK (\"status\" IN ('DRAFT', 'FINALIZED', 'PAID')),\n  CONSTRAINT \"weekly_summaries_valid_range_47b2ca38\" CHECK (\"weekEndDate\" >= \"weekStartDate\")\n)",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify table \"weekly_summaries\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_class\" AS \"c\" WHERE (\"c\".\"oid\" = to_regclass($1) AND (\"c\".\"relkind\" = $2 OR \"c\".\"relkind\" = $3))) AS \"result\"",
+        "params": [
+          "\"public\".\"weekly_summaries\"",
+          "r",
+          "p"
+        ],
+        "expectation": {
+          "expects": "present",
+          "object": "table \"weekly_summaries\""
+        }
+      }
+    ]
+  },
+  {
+    "id": "table.workers",
+    "label": "Create table \"workers\"",
+    "summary": "Creates table \"workers\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "table",
+        "name": "workers"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure table \"workers\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"workers\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "table \"workers\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "create table \"workers\"",
+        "sql": "CREATE TABLE \"public\".\"workers\" (\n  \"address\" text,\n  \"age\" int4,\n  \"createdAt\" timestamptz(3) DEFAULT (now()) NOT NULL,\n  \"dailySalary\" numeric(10,2),\n  \"email\" text,\n  \"id\" uuid NOT NULL,\n  \"name\" text NOT NULL,\n  \"payType\" text DEFAULT 'DAILY' NOT NULL,\n  \"phoneNumber\" text,\n  \"profilePicture\" text,\n  \"status\" text DEFAULT 'ACTIVE' NOT NULL,\n  \"tripRate\" numeric(10,2),\n  \"updatedAt\" timestamptz(3) NOT NULL,\n  PRIMARY KEY (\"id\"),\n  CONSTRAINT \"workers_payType_check_226b78ab\" CHECK (\"payType\" IN ('DAILY', 'PER_TRIP')),\n  CONSTRAINT \"workers_rate_matches_pay_type_22b2804c\" CHECK ((\"payType\" = 'DAILY' AND \"dailySalary\" IS NOT NULL) OR (\"payType\" = 'PER_TRIP' AND \"tripRate\" IS NOT NULL)),\n  CONSTRAINT \"workers_status_check_ee520df2\" CHECK (\"status\" IN ('ACTIVE', 'INACTIVE'))\n)",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify table \"workers\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_class\" AS \"c\" WHERE (\"c\".\"oid\" = to_regclass($1) AND (\"c\".\"relkind\" = $2 OR \"c\".\"relkind\" = $3))) AS \"result\"",
+        "params": [
+          "\"public\".\"workers\"",
+          "r",
+          "p"
+        ],
+        "expectation": {
+          "expects": "present",
+          "object": "table \"workers\""
+        }
+      }
+    ]
+  },
+  {
+    "id": "unique.attendances.attendances_workerId_date_key",
+    "label": "Add unique constraint on \"attendances\" (workerId, date)",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "unique",
+        "name": "attendances_workerId_date_key",
+        "table": "attendances"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure constraint \"attendances_workerId_date_key\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "attendances_workerId_date_key",
+          "public",
+          "\"public\".\"attendances\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "constraint \"attendances_workerId_date_key\" on \"attendances\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "add unique constraint \"attendances_workerId_date_key\"",
+        "sql": "ALTER TABLE \"public\".\"attendances\" ADD CONSTRAINT \"attendances_workerId_date_key\" UNIQUE (\"workerId\", \"date\")"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify unique constraint \"attendances_workerId_date_key\" exists on (workerId, date)",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3) AND \"c\".\"contype\" = $4 AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"conkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"conrelid\" AND key_attribute.attnum = key_column.attnum) = ($5)::jsonb)) AS \"result\"",
+        "params": [
+          "attendances_workerId_date_key",
+          "public",
+          "\"public\".\"attendances\"",
+          "u",
+          "[\"workerId\",\"date\"]"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "unique.daily_trips.daily_trips_workerId_date_key",
+    "label": "Add unique constraint on \"daily_trips\" (workerId, date)",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "unique",
+        "name": "daily_trips_workerId_date_key",
+        "table": "daily_trips"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure constraint \"daily_trips_workerId_date_key\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "daily_trips_workerId_date_key",
+          "public",
+          "\"public\".\"daily_trips\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "constraint \"daily_trips_workerId_date_key\" on \"daily_trips\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "add unique constraint \"daily_trips_workerId_date_key\"",
+        "sql": "ALTER TABLE \"public\".\"daily_trips\" ADD CONSTRAINT \"daily_trips_workerId_date_key\" UNIQUE (\"workerId\", \"date\")"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify unique constraint \"daily_trips_workerId_date_key\" exists on (workerId, date)",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3) AND \"c\".\"contype\" = $4 AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"conkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"conrelid\" AND key_attribute.attnum = key_column.attnum) = ($5)::jsonb)) AS \"result\"",
+        "params": [
+          "daily_trips_workerId_date_key",
+          "public",
+          "\"public\".\"daily_trips\"",
+          "u",
+          "[\"workerId\",\"date\"]"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "unique.users.users_email_key",
+    "label": "Add unique constraint on \"users\" (email)",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "unique",
+        "name": "users_email_key",
+        "table": "users"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure constraint \"users_email_key\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "users_email_key",
+          "public",
+          "\"public\".\"users\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "constraint \"users_email_key\" on \"users\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "add unique constraint \"users_email_key\"",
+        "sql": "ALTER TABLE \"public\".\"users\" ADD CONSTRAINT \"users_email_key\" UNIQUE (\"email\")"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify unique constraint \"users_email_key\" exists on (email)",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3) AND \"c\".\"contype\" = $4 AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"conkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"conrelid\" AND key_attribute.attnum = key_column.attnum) = ($5)::jsonb)) AS \"result\"",
+        "params": [
+          "users_email_key",
+          "public",
+          "\"public\".\"users\"",
+          "u",
+          "[\"email\"]"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "unique.weekly_summaries.weekly_summaries_workerId_weekStartDate_key",
+    "label": "Add unique constraint on \"weekly_summaries\" (workerId, weekStartDate)",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "unique",
+        "name": "weekly_summaries_workerId_weekStartDate_key",
+        "table": "weekly_summaries"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure constraint \"weekly_summaries_workerId_weekStartDate_key\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "weekly_summaries_workerId_weekStartDate_key",
+          "public",
+          "\"public\".\"weekly_summaries\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "constraint \"weekly_summaries_workerId_weekStartDate_key\" on \"weekly_summaries\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "add unique constraint \"weekly_summaries_workerId_weekStartDate_key\"",
+        "sql": "ALTER TABLE \"public\".\"weekly_summaries\" ADD CONSTRAINT \"weekly_summaries_workerId_weekStartDate_key\" UNIQUE (\"workerId\", \"weekStartDate\")"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify unique constraint \"weekly_summaries_workerId_weekStartDate_key\" exists on (workerId, weekStartDate)",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3) AND \"c\".\"contype\" = $4 AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"conkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"conrelid\" AND key_attribute.attnum = key_column.attnum) = ($5)::jsonb)) AS \"result\"",
+        "params": [
+          "weekly_summaries_workerId_weekStartDate_key",
+          "public",
+          "\"public\".\"weekly_summaries\"",
+          "u",
+          "[\"workerId\",\"weekStartDate\"]"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "unique.workers.workers_email_key",
+    "label": "Add unique constraint on \"workers\" (email)",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "unique",
+        "name": "workers_email_key",
+        "table": "workers"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure constraint \"workers_email_key\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "workers_email_key",
+          "public",
+          "\"public\".\"workers\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "constraint \"workers_email_key\" on \"workers\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "add unique constraint \"workers_email_key\"",
+        "sql": "ALTER TABLE \"public\".\"workers\" ADD CONSTRAINT \"workers_email_key\" UNIQUE (\"email\")"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify unique constraint \"workers_email_key\" exists on (email)",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3) AND \"c\".\"contype\" = $4 AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"conkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"conrelid\" AND key_attribute.attnum = key_column.attnum) = ($5)::jsonb)) AS \"result\"",
+        "params": [
+          "workers_email_key",
+          "public",
+          "\"public\".\"workers\"",
+          "u",
+          "[\"email\"]"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "index.attendances.attendances_date_status_idx_0acbee00",
+    "label": "Create index \"attendances_date_status_idx_0acbee00\" on \"attendances\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "index",
+        "name": "attendances_date_status_idx_0acbee00",
+        "table": "attendances"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"attendances_date_status_idx_0acbee00\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"attendances_date_status_idx_0acbee00\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "index \"attendances_date_status_idx_0acbee00\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"attendances_date_status_idx_0acbee00\"",
+        "sql": "CREATE INDEX \"attendances_date_status_idx_0acbee00\" ON \"public\".\"attendances\" (\"date\", \"status\")",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"attendances_date_status_idx_0acbee00\" exists on \"attendances\" with the planned definition",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_class\" AS \"c\" INNER JOIN \"pg_index\" AS \"i\" ON \"i\".\"indexrelid\" = \"c\".\"oid\" INNER JOIN \"pg_am\" AS \"m\" ON \"m\".\"oid\" = \"c\".\"relam\" WHERE (\"c\".\"oid\" = to_regclass($1) AND (\"c\".\"relkind\" = $2 OR \"c\".\"relkind\" = $3) AND \"i\".\"indrelid\" = to_regclass($4) AND NOT (\"i\".\"indisunique\") AND \"m\".\"amname\" = $5 AND (\"i\".\"indexprs\" IS NULL AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"i\".\"indkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"i\".\"indrelid\" AND key_attribute.attnum = key_column.attnum) = ($6)::jsonb) AND \"i\".\"indpred\" IS NULL)) AS \"result\"",
+        "params": [
+          "\"public\".\"attendances_date_status_idx_0acbee00\"",
+          "i",
+          "I",
+          "\"public\".\"attendances\"",
+          "btree",
+          "[\"date\",\"status\"]"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "index.attendances.attendances_workerId_idx_0b8f3a7c",
+    "label": "Create index \"attendances_workerId_idx_0b8f3a7c\" on \"attendances\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "index",
+        "name": "attendances_workerId_idx_0b8f3a7c",
+        "table": "attendances"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"attendances_workerId_idx_0b8f3a7c\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"attendances_workerId_idx_0b8f3a7c\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "index \"attendances_workerId_idx_0b8f3a7c\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"attendances_workerId_idx_0b8f3a7c\"",
+        "sql": "CREATE INDEX \"attendances_workerId_idx_0b8f3a7c\" ON \"public\".\"attendances\" (\"workerId\")",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"attendances_workerId_idx_0b8f3a7c\" exists on \"attendances\" with the planned definition",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_class\" AS \"c\" INNER JOIN \"pg_index\" AS \"i\" ON \"i\".\"indexrelid\" = \"c\".\"oid\" INNER JOIN \"pg_am\" AS \"m\" ON \"m\".\"oid\" = \"c\".\"relam\" WHERE (\"c\".\"oid\" = to_regclass($1) AND (\"c\".\"relkind\" = $2 OR \"c\".\"relkind\" = $3) AND \"i\".\"indrelid\" = to_regclass($4) AND NOT (\"i\".\"indisunique\") AND \"m\".\"amname\" = $5 AND (\"i\".\"indexprs\" IS NULL AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"i\".\"indkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"i\".\"indrelid\" AND key_attribute.attnum = key_column.attnum) = ($6)::jsonb) AND \"i\".\"indpred\" IS NULL)) AS \"result\"",
+        "params": [
+          "\"public\".\"attendances_workerId_idx_0b8f3a7c\"",
+          "i",
+          "I",
+          "\"public\".\"attendances\"",
+          "btree",
+          "[\"workerId\"]"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "index.daily_trips.daily_trips_date_idx_b4ca319c",
+    "label": "Create index \"daily_trips_date_idx_b4ca319c\" on \"daily_trips\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "index",
+        "name": "daily_trips_date_idx_b4ca319c",
+        "table": "daily_trips"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"daily_trips_date_idx_b4ca319c\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"daily_trips_date_idx_b4ca319c\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "index \"daily_trips_date_idx_b4ca319c\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"daily_trips_date_idx_b4ca319c\"",
+        "sql": "CREATE INDEX \"daily_trips_date_idx_b4ca319c\" ON \"public\".\"daily_trips\" (\"date\")",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"daily_trips_date_idx_b4ca319c\" exists on \"daily_trips\" with the planned definition",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_class\" AS \"c\" INNER JOIN \"pg_index\" AS \"i\" ON \"i\".\"indexrelid\" = \"c\".\"oid\" INNER JOIN \"pg_am\" AS \"m\" ON \"m\".\"oid\" = \"c\".\"relam\" WHERE (\"c\".\"oid\" = to_regclass($1) AND (\"c\".\"relkind\" = $2 OR \"c\".\"relkind\" = $3) AND \"i\".\"indrelid\" = to_regclass($4) AND NOT (\"i\".\"indisunique\") AND \"m\".\"amname\" = $5 AND (\"i\".\"indexprs\" IS NULL AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"i\".\"indkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"i\".\"indrelid\" AND key_attribute.attnum = key_column.attnum) = ($6)::jsonb) AND \"i\".\"indpred\" IS NULL)) AS \"result\"",
+        "params": [
+          "\"public\".\"daily_trips_date_idx_b4ca319c\"",
+          "i",
+          "I",
+          "\"public\".\"daily_trips\"",
+          "btree",
+          "[\"date\"]"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "index.daily_trips.daily_trips_workerId_idx_0b8f3a7c",
+    "label": "Create index \"daily_trips_workerId_idx_0b8f3a7c\" on \"daily_trips\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "index",
+        "name": "daily_trips_workerId_idx_0b8f3a7c",
+        "table": "daily_trips"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"daily_trips_workerId_idx_0b8f3a7c\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"daily_trips_workerId_idx_0b8f3a7c\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "index \"daily_trips_workerId_idx_0b8f3a7c\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"daily_trips_workerId_idx_0b8f3a7c\"",
+        "sql": "CREATE INDEX \"daily_trips_workerId_idx_0b8f3a7c\" ON \"public\".\"daily_trips\" (\"workerId\")",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"daily_trips_workerId_idx_0b8f3a7c\" exists on \"daily_trips\" with the planned definition",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_class\" AS \"c\" INNER JOIN \"pg_index\" AS \"i\" ON \"i\".\"indexrelid\" = \"c\".\"oid\" INNER JOIN \"pg_am\" AS \"m\" ON \"m\".\"oid\" = \"c\".\"relam\" WHERE (\"c\".\"oid\" = to_regclass($1) AND (\"c\".\"relkind\" = $2 OR \"c\".\"relkind\" = $3) AND \"i\".\"indrelid\" = to_regclass($4) AND NOT (\"i\".\"indisunique\") AND \"m\".\"amname\" = $5 AND (\"i\".\"indexprs\" IS NULL AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"i\".\"indkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"i\".\"indrelid\" AND key_attribute.attnum = key_column.attnum) = ($6)::jsonb) AND \"i\".\"indpred\" IS NULL)) AS \"result\"",
+        "params": [
+          "\"public\".\"daily_trips_workerId_idx_0b8f3a7c\"",
+          "i",
+          "I",
+          "\"public\".\"daily_trips\"",
+          "btree",
+          "[\"workerId\"]"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "index.salary_adjustments.salary_adjustments_type_date_idx_d1cd9ad4",
+    "label": "Create index \"salary_adjustments_type_date_idx_d1cd9ad4\" on \"salary_adjustments\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "index",
+        "name": "salary_adjustments_type_date_idx_d1cd9ad4",
+        "table": "salary_adjustments"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"salary_adjustments_type_date_idx_d1cd9ad4\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"salary_adjustments_type_date_idx_d1cd9ad4\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "index \"salary_adjustments_type_date_idx_d1cd9ad4\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"salary_adjustments_type_date_idx_d1cd9ad4\"",
+        "sql": "CREATE INDEX \"salary_adjustments_type_date_idx_d1cd9ad4\" ON \"public\".\"salary_adjustments\" (\"type\", \"date\")",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"salary_adjustments_type_date_idx_d1cd9ad4\" exists on \"salary_adjustments\" with the planned definition",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_class\" AS \"c\" INNER JOIN \"pg_index\" AS \"i\" ON \"i\".\"indexrelid\" = \"c\".\"oid\" INNER JOIN \"pg_am\" AS \"m\" ON \"m\".\"oid\" = \"c\".\"relam\" WHERE (\"c\".\"oid\" = to_regclass($1) AND (\"c\".\"relkind\" = $2 OR \"c\".\"relkind\" = $3) AND \"i\".\"indrelid\" = to_regclass($4) AND NOT (\"i\".\"indisunique\") AND \"m\".\"amname\" = $5 AND (\"i\".\"indexprs\" IS NULL AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"i\".\"indkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"i\".\"indrelid\" AND key_attribute.attnum = key_column.attnum) = ($6)::jsonb) AND \"i\".\"indpred\" IS NULL)) AS \"result\"",
+        "params": [
+          "\"public\".\"salary_adjustments_type_date_idx_d1cd9ad4\"",
+          "i",
+          "I",
+          "\"public\".\"salary_adjustments\"",
+          "btree",
+          "[\"type\",\"date\"]"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "index.salary_adjustments.salary_adjustments_weeklySummaryId_idx_0a9e7b4e",
+    "label": "Create index \"salary_adjustments_weeklySummaryId_idx_0a9e7b4e\" on \"salary_adjustments\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "index",
+        "name": "salary_adjustments_weeklySummaryId_idx_0a9e7b4e",
+        "table": "salary_adjustments"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"salary_adjustments_weeklySummaryId_idx_0a9e7b4e\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"salary_adjustments_weeklySummaryId_idx_0a9e7b4e\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "index \"salary_adjustments_weeklySummaryId_idx_0a9e7b4e\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"salary_adjustments_weeklySummaryId_idx_0a9e7b4e\"",
+        "sql": "CREATE INDEX \"salary_adjustments_weeklySummaryId_idx_0a9e7b4e\" ON \"public\".\"salary_adjustments\" (\"weeklySummaryId\")",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"salary_adjustments_weeklySummaryId_idx_0a9e7b4e\" exists on \"salary_adjustments\" with the planned definition",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_class\" AS \"c\" INNER JOIN \"pg_index\" AS \"i\" ON \"i\".\"indexrelid\" = \"c\".\"oid\" INNER JOIN \"pg_am\" AS \"m\" ON \"m\".\"oid\" = \"c\".\"relam\" WHERE (\"c\".\"oid\" = to_regclass($1) AND (\"c\".\"relkind\" = $2 OR \"c\".\"relkind\" = $3) AND \"i\".\"indrelid\" = to_regclass($4) AND NOT (\"i\".\"indisunique\") AND \"m\".\"amname\" = $5 AND (\"i\".\"indexprs\" IS NULL AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"i\".\"indkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"i\".\"indrelid\" AND key_attribute.attnum = key_column.attnum) = ($6)::jsonb) AND \"i\".\"indpred\" IS NULL)) AS \"result\"",
+        "params": [
+          "\"public\".\"salary_adjustments_weeklySummaryId_idx_0a9e7b4e\"",
+          "i",
+          "I",
+          "\"public\".\"salary_adjustments\"",
+          "btree",
+          "[\"weeklySummaryId\"]"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "index.salary_adjustments.salary_adjustments_workerId_date_idx_f6ae6267",
+    "label": "Create index \"salary_adjustments_workerId_date_idx_f6ae6267\" on \"salary_adjustments\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "index",
+        "name": "salary_adjustments_workerId_date_idx_f6ae6267",
+        "table": "salary_adjustments"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"salary_adjustments_workerId_date_idx_f6ae6267\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"salary_adjustments_workerId_date_idx_f6ae6267\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "index \"salary_adjustments_workerId_date_idx_f6ae6267\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"salary_adjustments_workerId_date_idx_f6ae6267\"",
+        "sql": "CREATE INDEX \"salary_adjustments_workerId_date_idx_f6ae6267\" ON \"public\".\"salary_adjustments\" (\"workerId\", \"date\")",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"salary_adjustments_workerId_date_idx_f6ae6267\" exists on \"salary_adjustments\" with the planned definition",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_class\" AS \"c\" INNER JOIN \"pg_index\" AS \"i\" ON \"i\".\"indexrelid\" = \"c\".\"oid\" INNER JOIN \"pg_am\" AS \"m\" ON \"m\".\"oid\" = \"c\".\"relam\" WHERE (\"c\".\"oid\" = to_regclass($1) AND (\"c\".\"relkind\" = $2 OR \"c\".\"relkind\" = $3) AND \"i\".\"indrelid\" = to_regclass($4) AND NOT (\"i\".\"indisunique\") AND \"m\".\"amname\" = $5 AND (\"i\".\"indexprs\" IS NULL AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"i\".\"indkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"i\".\"indrelid\" AND key_attribute.attnum = key_column.attnum) = ($6)::jsonb) AND \"i\".\"indpred\" IS NULL)) AS \"result\"",
+        "params": [
+          "\"public\".\"salary_adjustments_workerId_date_idx_f6ae6267\"",
+          "i",
+          "I",
+          "\"public\".\"salary_adjustments\"",
+          "btree",
+          "[\"workerId\",\"date\"]"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "index.salary_adjustments.salary_adjustments_workerId_idx_0b8f3a7c",
+    "label": "Create index \"salary_adjustments_workerId_idx_0b8f3a7c\" on \"salary_adjustments\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "index",
+        "name": "salary_adjustments_workerId_idx_0b8f3a7c",
+        "table": "salary_adjustments"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"salary_adjustments_workerId_idx_0b8f3a7c\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"salary_adjustments_workerId_idx_0b8f3a7c\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "index \"salary_adjustments_workerId_idx_0b8f3a7c\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"salary_adjustments_workerId_idx_0b8f3a7c\"",
+        "sql": "CREATE INDEX \"salary_adjustments_workerId_idx_0b8f3a7c\" ON \"public\".\"salary_adjustments\" (\"workerId\")",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"salary_adjustments_workerId_idx_0b8f3a7c\" exists on \"salary_adjustments\" with the planned definition",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_class\" AS \"c\" INNER JOIN \"pg_index\" AS \"i\" ON \"i\".\"indexrelid\" = \"c\".\"oid\" INNER JOIN \"pg_am\" AS \"m\" ON \"m\".\"oid\" = \"c\".\"relam\" WHERE (\"c\".\"oid\" = to_regclass($1) AND (\"c\".\"relkind\" = $2 OR \"c\".\"relkind\" = $3) AND \"i\".\"indrelid\" = to_regclass($4) AND NOT (\"i\".\"indisunique\") AND \"m\".\"amname\" = $5 AND (\"i\".\"indexprs\" IS NULL AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"i\".\"indkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"i\".\"indrelid\" AND key_attribute.attnum = key_column.attnum) = ($6)::jsonb) AND \"i\".\"indpred\" IS NULL)) AS \"result\"",
+        "params": [
+          "\"public\".\"salary_adjustments_workerId_idx_0b8f3a7c\"",
+          "i",
+          "I",
+          "\"public\".\"salary_adjustments\"",
+          "btree",
+          "[\"workerId\"]"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "index.users.users_role_status_idx_e87879e1",
+    "label": "Create index \"users_role_status_idx_e87879e1\" on \"users\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "index",
+        "name": "users_role_status_idx_e87879e1",
+        "table": "users"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"users_role_status_idx_e87879e1\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"users_role_status_idx_e87879e1\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "index \"users_role_status_idx_e87879e1\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"users_role_status_idx_e87879e1\"",
+        "sql": "CREATE INDEX \"users_role_status_idx_e87879e1\" ON \"public\".\"users\" (\"role\", \"status\")",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"users_role_status_idx_e87879e1\" exists on \"users\" with the planned definition",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_class\" AS \"c\" INNER JOIN \"pg_index\" AS \"i\" ON \"i\".\"indexrelid\" = \"c\".\"oid\" INNER JOIN \"pg_am\" AS \"m\" ON \"m\".\"oid\" = \"c\".\"relam\" WHERE (\"c\".\"oid\" = to_regclass($1) AND (\"c\".\"relkind\" = $2 OR \"c\".\"relkind\" = $3) AND \"i\".\"indrelid\" = to_regclass($4) AND NOT (\"i\".\"indisunique\") AND \"m\".\"amname\" = $5 AND (\"i\".\"indexprs\" IS NULL AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"i\".\"indkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"i\".\"indrelid\" AND key_attribute.attnum = key_column.attnum) = ($6)::jsonb) AND \"i\".\"indpred\" IS NULL)) AS \"result\"",
+        "params": [
+          "\"public\".\"users_role_status_idx_e87879e1\"",
+          "i",
+          "I",
+          "\"public\".\"users\"",
+          "btree",
+          "[\"role\",\"status\"]"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "index.weekly_summaries.weekly_summaries_weekStartDate_status_idx_f6e95484",
+    "label": "Create index \"weekly_summaries_weekStartDate_status_idx_f6e95484\" on \"weekly_summaries\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "index",
+        "name": "weekly_summaries_weekStartDate_status_idx_f6e95484",
+        "table": "weekly_summaries"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"weekly_summaries_weekStartDate_status_idx_f6e95484\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"weekly_summaries_weekStartDate_status_idx_f6e95484\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "index \"weekly_summaries_weekStartDate_status_idx_f6e95484\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"weekly_summaries_weekStartDate_status_idx_f6e95484\"",
+        "sql": "CREATE INDEX \"weekly_summaries_weekStartDate_status_idx_f6e95484\" ON \"public\".\"weekly_summaries\" (\"weekStartDate\", \"status\")",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"weekly_summaries_weekStartDate_status_idx_f6e95484\" exists on \"weekly_summaries\" with the planned definition",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_class\" AS \"c\" INNER JOIN \"pg_index\" AS \"i\" ON \"i\".\"indexrelid\" = \"c\".\"oid\" INNER JOIN \"pg_am\" AS \"m\" ON \"m\".\"oid\" = \"c\".\"relam\" WHERE (\"c\".\"oid\" = to_regclass($1) AND (\"c\".\"relkind\" = $2 OR \"c\".\"relkind\" = $3) AND \"i\".\"indrelid\" = to_regclass($4) AND NOT (\"i\".\"indisunique\") AND \"m\".\"amname\" = $5 AND (\"i\".\"indexprs\" IS NULL AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"i\".\"indkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"i\".\"indrelid\" AND key_attribute.attnum = key_column.attnum) = ($6)::jsonb) AND \"i\".\"indpred\" IS NULL)) AS \"result\"",
+        "params": [
+          "\"public\".\"weekly_summaries_weekStartDate_status_idx_f6e95484\"",
+          "i",
+          "I",
+          "\"public\".\"weekly_summaries\"",
+          "btree",
+          "[\"weekStartDate\",\"status\"]"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "index.weekly_summaries.weekly_summaries_workerId_idx_0b8f3a7c",
+    "label": "Create index \"weekly_summaries_workerId_idx_0b8f3a7c\" on \"weekly_summaries\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "index",
+        "name": "weekly_summaries_workerId_idx_0b8f3a7c",
+        "table": "weekly_summaries"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"weekly_summaries_workerId_idx_0b8f3a7c\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"weekly_summaries_workerId_idx_0b8f3a7c\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "index \"weekly_summaries_workerId_idx_0b8f3a7c\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"weekly_summaries_workerId_idx_0b8f3a7c\"",
+        "sql": "CREATE INDEX \"weekly_summaries_workerId_idx_0b8f3a7c\" ON \"public\".\"weekly_summaries\" (\"workerId\")",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"weekly_summaries_workerId_idx_0b8f3a7c\" exists on \"weekly_summaries\" with the planned definition",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_class\" AS \"c\" INNER JOIN \"pg_index\" AS \"i\" ON \"i\".\"indexrelid\" = \"c\".\"oid\" INNER JOIN \"pg_am\" AS \"m\" ON \"m\".\"oid\" = \"c\".\"relam\" WHERE (\"c\".\"oid\" = to_regclass($1) AND (\"c\".\"relkind\" = $2 OR \"c\".\"relkind\" = $3) AND \"i\".\"indrelid\" = to_regclass($4) AND NOT (\"i\".\"indisunique\") AND \"m\".\"amname\" = $5 AND (\"i\".\"indexprs\" IS NULL AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"i\".\"indkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"i\".\"indrelid\" AND key_attribute.attnum = key_column.attnum) = ($6)::jsonb) AND \"i\".\"indpred\" IS NULL)) AS \"result\"",
+        "params": [
+          "\"public\".\"weekly_summaries_workerId_idx_0b8f3a7c\"",
+          "i",
+          "I",
+          "\"public\".\"weekly_summaries\"",
+          "btree",
+          "[\"workerId\"]"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "index.weekly_summaries.weekly_summaries_workerId_status_idx_ce3460d3",
+    "label": "Create index \"weekly_summaries_workerId_status_idx_ce3460d3\" on \"weekly_summaries\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "index",
+        "name": "weekly_summaries_workerId_status_idx_ce3460d3",
+        "table": "weekly_summaries"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"weekly_summaries_workerId_status_idx_ce3460d3\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"weekly_summaries_workerId_status_idx_ce3460d3\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "index \"weekly_summaries_workerId_status_idx_ce3460d3\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"weekly_summaries_workerId_status_idx_ce3460d3\"",
+        "sql": "CREATE INDEX \"weekly_summaries_workerId_status_idx_ce3460d3\" ON \"public\".\"weekly_summaries\" (\"workerId\", \"status\")",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"weekly_summaries_workerId_status_idx_ce3460d3\" exists on \"weekly_summaries\" with the planned definition",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_class\" AS \"c\" INNER JOIN \"pg_index\" AS \"i\" ON \"i\".\"indexrelid\" = \"c\".\"oid\" INNER JOIN \"pg_am\" AS \"m\" ON \"m\".\"oid\" = \"c\".\"relam\" WHERE (\"c\".\"oid\" = to_regclass($1) AND (\"c\".\"relkind\" = $2 OR \"c\".\"relkind\" = $3) AND \"i\".\"indrelid\" = to_regclass($4) AND NOT (\"i\".\"indisunique\") AND \"m\".\"amname\" = $5 AND (\"i\".\"indexprs\" IS NULL AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"i\".\"indkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"i\".\"indrelid\" AND key_attribute.attnum = key_column.attnum) = ($6)::jsonb) AND \"i\".\"indpred\" IS NULL)) AS \"result\"",
+        "params": [
+          "\"public\".\"weekly_summaries_workerId_status_idx_ce3460d3\"",
+          "i",
+          "I",
+          "\"public\".\"weekly_summaries\"",
+          "btree",
+          "[\"workerId\",\"status\"]"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "index.workers.workers_name_idx_ce87e6ba",
+    "label": "Create index \"workers_name_idx_ce87e6ba\" on \"workers\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "index",
+        "name": "workers_name_idx_ce87e6ba",
+        "table": "workers"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"workers_name_idx_ce87e6ba\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"workers_name_idx_ce87e6ba\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "index \"workers_name_idx_ce87e6ba\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"workers_name_idx_ce87e6ba\"",
+        "sql": "CREATE INDEX \"workers_name_idx_ce87e6ba\" ON \"public\".\"workers\" (\"name\")",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"workers_name_idx_ce87e6ba\" exists on \"workers\" with the planned definition",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_class\" AS \"c\" INNER JOIN \"pg_index\" AS \"i\" ON \"i\".\"indexrelid\" = \"c\".\"oid\" INNER JOIN \"pg_am\" AS \"m\" ON \"m\".\"oid\" = \"c\".\"relam\" WHERE (\"c\".\"oid\" = to_regclass($1) AND (\"c\".\"relkind\" = $2 OR \"c\".\"relkind\" = $3) AND \"i\".\"indrelid\" = to_regclass($4) AND NOT (\"i\".\"indisunique\") AND \"m\".\"amname\" = $5 AND (\"i\".\"indexprs\" IS NULL AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"i\".\"indkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"i\".\"indrelid\" AND key_attribute.attnum = key_column.attnum) = ($6)::jsonb) AND \"i\".\"indpred\" IS NULL)) AS \"result\"",
+        "params": [
+          "\"public\".\"workers_name_idx_ce87e6ba\"",
+          "i",
+          "I",
+          "\"public\".\"workers\"",
+          "btree",
+          "[\"name\"]"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "index.workers.workers_status_payType_idx_53cfbce8",
+    "label": "Create index \"workers_status_payType_idx_53cfbce8\" on \"workers\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "index",
+        "name": "workers_status_payType_idx_53cfbce8",
+        "table": "workers"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"workers_status_payType_idx_53cfbce8\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"workers_status_payType_idx_53cfbce8\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "index \"workers_status_payType_idx_53cfbce8\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"workers_status_payType_idx_53cfbce8\"",
+        "sql": "CREATE INDEX \"workers_status_payType_idx_53cfbce8\" ON \"public\".\"workers\" (\"status\", \"payType\")",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"workers_status_payType_idx_53cfbce8\" exists on \"workers\" with the planned definition",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_class\" AS \"c\" INNER JOIN \"pg_index\" AS \"i\" ON \"i\".\"indexrelid\" = \"c\".\"oid\" INNER JOIN \"pg_am\" AS \"m\" ON \"m\".\"oid\" = \"c\".\"relam\" WHERE (\"c\".\"oid\" = to_regclass($1) AND (\"c\".\"relkind\" = $2 OR \"c\".\"relkind\" = $3) AND \"i\".\"indrelid\" = to_regclass($4) AND NOT (\"i\".\"indisunique\") AND \"m\".\"amname\" = $5 AND (\"i\".\"indexprs\" IS NULL AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"i\".\"indkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"i\".\"indrelid\" AND key_attribute.attnum = key_column.attnum) = ($6)::jsonb) AND \"i\".\"indpred\" IS NULL)) AS \"result\"",
+        "params": [
+          "\"public\".\"workers_status_payType_idx_53cfbce8\"",
+          "i",
+          "I",
+          "\"public\".\"workers\"",
+          "btree",
+          "[\"status\",\"payType\"]"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "foreignKey.attendances.attendances_workerId_fkey",
+    "label": "Add foreign key \"attendances_workerId_fkey\" on \"attendances\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "foreignKey",
+        "name": "attendances_workerId_fkey",
+        "table": "attendances"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure FK \"attendances_workerId_fkey\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "attendances_workerId_fkey",
+          "public",
+          "\"public\".\"attendances\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "FK \"attendances_workerId_fkey\" on \"attendances\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "add FK \"attendances_workerId_fkey\"",
+        "sql": "ALTER TABLE \"public\".\"attendances\"\nADD CONSTRAINT \"attendances_workerId_fkey\"\nFOREIGN KEY (\"workerId\")\nREFERENCES \"public\".\"workers\" (\"id\")"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify FK \"attendances_workerId_fkey\" exists with the planned columns, referenced table and actions",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3) AND \"c\".\"contype\" = $4 AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"conkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"conrelid\" AND key_attribute.attnum = key_column.attnum) = ($5)::jsonb AND \"c\".\"confrelid\" = to_regclass($6) AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"confkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"confrelid\" AND key_attribute.attnum = key_column.attnum) = ($7)::jsonb AND \"c\".\"confdeltype\" = $8 AND \"c\".\"confupdtype\" = $9)) AS \"result\"",
+        "params": [
+          "attendances_workerId_fkey",
+          "public",
+          "\"public\".\"attendances\"",
+          "f",
+          "[\"workerId\"]",
+          "\"public\".\"workers\"",
+          "[\"id\"]",
+          "a",
+          "a"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "foreignKey.daily_trips.daily_trips_workerId_fkey",
+    "label": "Add foreign key \"daily_trips_workerId_fkey\" on \"daily_trips\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "foreignKey",
+        "name": "daily_trips_workerId_fkey",
+        "table": "daily_trips"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure FK \"daily_trips_workerId_fkey\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "daily_trips_workerId_fkey",
+          "public",
+          "\"public\".\"daily_trips\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "FK \"daily_trips_workerId_fkey\" on \"daily_trips\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "add FK \"daily_trips_workerId_fkey\"",
+        "sql": "ALTER TABLE \"public\".\"daily_trips\"\nADD CONSTRAINT \"daily_trips_workerId_fkey\"\nFOREIGN KEY (\"workerId\")\nREFERENCES \"public\".\"workers\" (\"id\")"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify FK \"daily_trips_workerId_fkey\" exists with the planned columns, referenced table and actions",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3) AND \"c\".\"contype\" = $4 AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"conkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"conrelid\" AND key_attribute.attnum = key_column.attnum) = ($5)::jsonb AND \"c\".\"confrelid\" = to_regclass($6) AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"confkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"confrelid\" AND key_attribute.attnum = key_column.attnum) = ($7)::jsonb AND \"c\".\"confdeltype\" = $8 AND \"c\".\"confupdtype\" = $9)) AS \"result\"",
+        "params": [
+          "daily_trips_workerId_fkey",
+          "public",
+          "\"public\".\"daily_trips\"",
+          "f",
+          "[\"workerId\"]",
+          "\"public\".\"workers\"",
+          "[\"id\"]",
+          "a",
+          "a"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "foreignKey.salary_adjustments.salary_adjustments_weeklySummaryId_fkey",
+    "label": "Add foreign key \"salary_adjustments_weeklySummaryId_fkey\" on \"salary_adjustments\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "foreignKey",
+        "name": "salary_adjustments_weeklySummaryId_fkey",
+        "table": "salary_adjustments"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure FK \"salary_adjustments_weeklySummaryId_fkey\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "salary_adjustments_weeklySummaryId_fkey",
+          "public",
+          "\"public\".\"salary_adjustments\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "FK \"salary_adjustments_weeklySummaryId_fkey\" on \"salary_adjustments\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "add FK \"salary_adjustments_weeklySummaryId_fkey\"",
+        "sql": "ALTER TABLE \"public\".\"salary_adjustments\"\nADD CONSTRAINT \"salary_adjustments_weeklySummaryId_fkey\"\nFOREIGN KEY (\"weeklySummaryId\")\nREFERENCES \"public\".\"weekly_summaries\" (\"id\")\nON DELETE SET NULL"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify FK \"salary_adjustments_weeklySummaryId_fkey\" exists with the planned columns, referenced table and actions",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3) AND \"c\".\"contype\" = $4 AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"conkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"conrelid\" AND key_attribute.attnum = key_column.attnum) = ($5)::jsonb AND \"c\".\"confrelid\" = to_regclass($6) AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"confkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"confrelid\" AND key_attribute.attnum = key_column.attnum) = ($7)::jsonb AND \"c\".\"confdeltype\" = $8 AND \"c\".\"confupdtype\" = $9)) AS \"result\"",
+        "params": [
+          "salary_adjustments_weeklySummaryId_fkey",
+          "public",
+          "\"public\".\"salary_adjustments\"",
+          "f",
+          "[\"weeklySummaryId\"]",
+          "\"public\".\"weekly_summaries\"",
+          "[\"id\"]",
+          "n",
+          "a"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "foreignKey.salary_adjustments.salary_adjustments_workerId_fkey",
+    "label": "Add foreign key \"salary_adjustments_workerId_fkey\" on \"salary_adjustments\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "foreignKey",
+        "name": "salary_adjustments_workerId_fkey",
+        "table": "salary_adjustments"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure FK \"salary_adjustments_workerId_fkey\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "salary_adjustments_workerId_fkey",
+          "public",
+          "\"public\".\"salary_adjustments\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "FK \"salary_adjustments_workerId_fkey\" on \"salary_adjustments\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "add FK \"salary_adjustments_workerId_fkey\"",
+        "sql": "ALTER TABLE \"public\".\"salary_adjustments\"\nADD CONSTRAINT \"salary_adjustments_workerId_fkey\"\nFOREIGN KEY (\"workerId\")\nREFERENCES \"public\".\"workers\" (\"id\")"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify FK \"salary_adjustments_workerId_fkey\" exists with the planned columns, referenced table and actions",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3) AND \"c\".\"contype\" = $4 AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"conkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"conrelid\" AND key_attribute.attnum = key_column.attnum) = ($5)::jsonb AND \"c\".\"confrelid\" = to_regclass($6) AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"confkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"confrelid\" AND key_attribute.attnum = key_column.attnum) = ($7)::jsonb AND \"c\".\"confdeltype\" = $8 AND \"c\".\"confupdtype\" = $9)) AS \"result\"",
+        "params": [
+          "salary_adjustments_workerId_fkey",
+          "public",
+          "\"public\".\"salary_adjustments\"",
+          "f",
+          "[\"workerId\"]",
+          "\"public\".\"workers\"",
+          "[\"id\"]",
+          "a",
+          "a"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "foreignKey.weekly_summaries.weekly_summaries_workerId_fkey",
+    "label": "Add foreign key \"weekly_summaries_workerId_fkey\" on \"weekly_summaries\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "foreignKey",
+        "name": "weekly_summaries_workerId_fkey",
+        "table": "weekly_summaries"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure FK \"weekly_summaries_workerId_fkey\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "weekly_summaries_workerId_fkey",
+          "public",
+          "\"public\".\"weekly_summaries\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "FK \"weekly_summaries_workerId_fkey\" on \"weekly_summaries\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "add FK \"weekly_summaries_workerId_fkey\"",
+        "sql": "ALTER TABLE \"public\".\"weekly_summaries\"\nADD CONSTRAINT \"weekly_summaries_workerId_fkey\"\nFOREIGN KEY (\"workerId\")\nREFERENCES \"public\".\"workers\" (\"id\")"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify FK \"weekly_summaries_workerId_fkey\" exists with the planned columns, referenced table and actions",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3) AND \"c\".\"contype\" = $4 AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"conkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"conrelid\" AND key_attribute.attnum = key_column.attnum) = ($5)::jsonb AND \"c\".\"confrelid\" = to_regclass($6) AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"confkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"confrelid\" AND key_attribute.attnum = key_column.attnum) = ($7)::jsonb AND \"c\".\"confdeltype\" = $8 AND \"c\".\"confupdtype\" = $9)) AS \"result\"",
+        "params": [
+          "weekly_summaries_workerId_fkey",
+          "public",
+          "\"public\".\"weekly_summaries\"",
+          "f",
+          "[\"workerId\"]",
+          "\"public\".\"workers\"",
+          "[\"id\"]",
+          "a",
+          "a"
+        ]
+      }
+    ]
+  }
+]
